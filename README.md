@@ -61,6 +61,12 @@ Decision rules that need no Android (whether a message rings) belong in a
 pure object with JVM unit tests, like `PachcaRules`. What a service's
 protocol looks like goes into `docs/<id>-protocol.md`.
 
+## Working on a connector
+
+`tools/pachca_probe.py` signs in to Pachca by QR as a device of its own, reads
+any client API path and prints what the realtime socket delivers, with tokens
+redacted; `--help` says how. A new connector gets its own probe beside it.
+
 ## Building
 
 JDK 21, Android SDK 37.
