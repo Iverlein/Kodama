@@ -87,7 +87,7 @@ object Notifier {
         val pi = PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
         val n = NotificationCompat.Builder(context, channelId(account))
-            .setSmallIcon(android.R.drawable.stat_notify_chat)
+            .setSmallIcon(R.drawable.ic_stat_kodama)
             .setStyle(style)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setContentIntent(pi)
@@ -127,7 +127,7 @@ object Notifier {
             context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(context, STATUS_CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_notify_chat)
+            .setSmallIcon(R.drawable.ic_stat_kodama)
             .setContentTitle(context.getString(R.string.app_name))
             .setContentText(text)
             .setContentIntent(pi)
@@ -143,7 +143,7 @@ object Notifier {
             context, 1, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(context, ALERT_CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_notify_chat)
+            .setSmallIcon(R.drawable.ic_stat_kodama)
             .setContentTitle(context.getString(R.string.signed_out_title, connector?.name ?: account.connectorId))
             .setContentText(context.getString(R.string.signed_out_text, account.label))
             .setContentIntent(pi)
