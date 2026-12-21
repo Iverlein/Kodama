@@ -1,0 +1,16 @@
+<p>Some apps deliver their notifications only through Google Play services or a vendor's push service. On a phone without them, such as plain LineageOS, they stay silent until you open them. Kodama signs in to the service as a device of its own, keeps one connection to it and shows a notification for every message; a tap opens the message in the service's own app.</p>
+
+<p><b>Services</b></p>
+<ul>
+<li>Pachca: sign in by scanning the QR code Pachca shows on your computer. Kodama follows your Pachca notification settings: chats, personal chats, threads, mentions in muted chats and snooze.</li>
+</ul>
+
+<p><b>How it behaves</b></p>
+<ul>
+<li>One notification per chat, stacking its recent messages; it goes away when you read the chat anywhere else.</li>
+<li>Each account has its own notification channel, so each service keeps its own sound.</li>
+<li>Messages that arrived while the phone was offline are caught up when it is back.</li>
+<li>Your sessions are sealed with a key in the Android Keystore. Kodama talks only to the services themselves; there is no Kodama server.</li>
+</ul>
+
+<p>Kodama is not affiliated with the services it connects to. It uses their private client APIs, as their own apps do, and a change on their side can break a connector until Kodama follows it.</p>

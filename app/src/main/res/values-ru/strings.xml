@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro">Kodama доставляет уведомления приложений, которые присылают их только через Google или магазин производителя. Она держит собственное соединение с каждым сервисом, в который вы вошли, а по нажатию на уведомление открывает приложение сервиса.</string>
+    <string name="need_notifications">Kodama нужно разрешение на показ уведомлений.</string>
+    <string name="need_battery">Чтобы соединение не обрывалось, пока телефон спит, Kodama нужно исключить из оптимизации батареи.</string>
+    <string name="allow">Разрешить</string>
+    <string name="no_accounts">Аккаунтов пока нет.</string>
+    <string name="add_account">Добавить аккаунт</string>
+    <string name="remove">Удалить</string>
+    <string name="remove_title">Удалить %1$s?</string>
+    <string name="remove_text">Kodama перестанет слушать этот аккаунт на телефоне. Сеанс останется в списке устройств сервиса, пока вы не завершите его там.</string>
+    <string name="cancel">Отмена</string>
+    <string name="choose_service">Выберите сервис</string>
+    <string name="sign_in_to">Вход в %1$s</string>
+    <string name="scan_qr">Сканировать QR-код</string>
+    <string name="scan_prompt">Наведите камеру на QR-код для входа</string>
+    <string name="paste_link">Или вставьте ссылку из QR-кода</string>
+    <string name="sign_in">Войти</string>
+    <string name="signing_in">Вход…</string>
+    <string name="me">Я</string>
+    <string name="channel_status">Состояние соединения</string>
+    <string name="channel_alerts">Сообщения об аккаунтах</string>
+    <string name="channel_messages">Сообщения</string>
+    <string name="status_connecting">Подключение…</string>
+    <string name="state_connecting">подключение</string>
+    <string name="state_connected">подключено</string>
+    <string name="state_waiting">ждёт сеть</string>
+    <string name="state_signed_out">вход сброшен, войдите снова</string>
+    <string name="signed_out_title">%1$s: вход сброшен</string>
+    <string name="signed_out_text">%1$s больше не получает уведомления. Откройте Kodama и войдите снова.</string>
+    <string name="pachca_sign_in_hint">На компьютере, где вы вошли в Пачку, откройте меню профиля и выберите вход на телефоне по QR-коду. Отсканируйте этот код здесь. Затем Пачка попросит на компьютере подтвердить новое устройство «Kodama».</string>
+    <string name="pachca_not_a_qr">Это не QR-код для входа в Пачку.</string>
+    <string name="pachca_confirm">Подтвердите вход в Пачке на компьютере. Проверочные цифры: %1$s</string>
+    <string name="pachca_expired">Вход не подтвердили вовремя. Откройте новый QR-код и попробуйте снова.</string>
+    <string name="pachca_thread">Тред</string>
+    <string name="pachca_thread_in">Тред в %1$s</string>
+    <string name="pachca_chat">Чат</string>
+    <string name="pachca_someone">Кто-то</string>
+    <string name="pachca_voice">🎤 Голосовое сообщение</string>
+    <string name="pachca_photo">🖼 Фото</string>
+    <string name="pachca_video">🎬 Видео</string>
+    <string name="pachca_file">📎 Файл</string>
+    <string name="pachca_sticker">Стикер</string>
+    <string name="pachca_forwarded">Пересланное сообщение</string>
+    <string name="pachca_message">Новое сообщение</string>
+</resources>

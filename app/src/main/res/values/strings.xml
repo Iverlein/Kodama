@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Kodama</string>
+    <string name="intro">Kodama brings you the notifications of apps that deliver them only through Google or a vendor store. It keeps its own connection to each service you sign in to and opens the service’s app when you tap a notification.</string>
+    <string name="need_notifications">Kodama needs permission to show notifications.</string>
+    <string name="need_battery">To stay connected while the phone sleeps, Kodama must be exempt from battery optimisation.</string>
+    <string name="allow">Allow</string>
+    <string name="no_accounts">No accounts yet.</string>
+    <string name="add_account">Add account</string>
+    <string name="remove">Remove</string>
+    <string name="remove_title">Remove %1$s?</string>
+    <string name="remove_text">Kodama stops listening for this account here. The session stays in the service’s list of devices until you end it there.</string>
+    <string name="cancel">Cancel</string>
+    <string name="choose_service">Choose a service</string>
+    <string name="sign_in_to">Sign in to %1$s</string>
+    <string name="scan_qr">Scan QR code</string>
+    <string name="scan_prompt">Point the camera at the sign-in QR code</string>
+    <string name="paste_link">Or paste the QR code’s link</string>
+    <string name="sign_in">Sign in</string>
+    <string name="signing_in">Signing in…</string>
+    <string name="me">Me</string>
+    <string name="channel_status">Connection status</string>
+    <string name="channel_alerts">Account alerts</string>
+    <string name="channel_messages">Messages</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="state_connecting">connecting</string>
+    <string name="state_connected">connected</string>
+    <string name="state_waiting">waiting for the network</string>
+    <string name="state_signed_out">signed out, sign in again</string>
+    <string name="signed_out_title">%1$s: signed out</string>
+    <string name="signed_out_text">%1$s no longer receives notifications. Open Kodama and sign in again.</string>
+    <string name="pachca_sign_in_hint">On a computer where you are signed in to Pachca, open your profile menu and choose to sign in on a phone with a QR code. Scan that code here. Pachca then asks you on the computer to confirm the new device “Kodama”.</string>
+    <string name="pachca_not_a_qr">This is not a Pachca sign-in QR code.</string>
+    <string name="pachca_device_name" translatable="false">Kodama (%1$s)</string>
+    <string name="pachca_confirm">Confirm the sign-in in Pachca on your computer. Verification digits: %1$s</string>
+    <string name="pachca_expired">The sign-in was not confirmed in time. Open a new QR code and try again.</string>
+    <string name="pachca_thread">Thread</string>
+    <string name="pachca_thread_in">Thread in %1$s</string>
+    <string name="pachca_chat">Chat</string>
+    <string name="pachca_someone">Someone</string>
+    <string name="pachca_voice">🎤 Voice message</string>
+    <string name="pachca_photo">🖼 Photo</string>
+    <string name="pachca_video">🎬 Video</string>
+    <string name="pachca_file">📎 File</string>
+    <string name="pachca_sticker">Sticker</string>
+    <string name="pachca_forwarded">Forwarded message</string>
+    <string name="pachca_message">New message</string>
+</resources>

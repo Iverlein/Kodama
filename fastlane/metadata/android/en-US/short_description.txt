@@ -1,0 +1,1 @@
+Notifications from apps that push only through Google or RuStore
