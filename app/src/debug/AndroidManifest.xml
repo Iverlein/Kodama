@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Debug builds only: am broadcast -a io.github.iverlein.kodama.DEBUG_CAPTCHA -p io.github.iverlein.kodama, extras provider=yandex and key=K optional -->
+        <receiver
+            android:name=".debug.DebugCaptchaReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="io.github.iverlein.kodama.DEBUG_CAPTCHA" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

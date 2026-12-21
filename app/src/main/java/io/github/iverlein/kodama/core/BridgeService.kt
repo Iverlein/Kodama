@@ -110,6 +110,15 @@ class BridgeService : Service() {
 
         override fun dismissAll() = Notifier.dismissAll(ctx, account)
 
+        override fun track(item: Tracked) = Notifier.track(ctx, account, item)
+
+        override fun untrack(key: String) = Notifier.untrack(ctx, account, key)
+
+        override suspend fun captcha(challenge: Captcha): String? {
+            val name = Connectors.byId(account.connectorId)?.name ?: account.connectorId
+            return CaptchaBroker.solveLater(ctx, account, ctx.getString(R.string.captcha_title, name), challenge)
+        }
+
         override fun state(state: LinkState, detail: String?) {
             val before = Bridge.status.value[account.id]?.state
             Bridge.set(account.id, state, detail)

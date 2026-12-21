@@ -15,6 +15,7 @@ echo: Kodama repeats, on your phone, what was said elsewhere.
 
 | Service | App | Sign-in | What rings |
 | --- | --- | --- | --- |
+| [Dodo Pizza](https://dodopizza.com) | `ru.dodopizza.app` | your phone number and the code Dodo sends by SMS; Dodo refuses sign-in from VPN addresses | one notification per order, updated as it is cooked, packed and brought; a captcha Dodo asks for comes as a notification to solve |
 | [Pachca](https://pachca.com) (Пачка) | `com.pachca.app` | the QR code that Pachca on a computer shows for signing in on a phone | what your Pachca notification settings let through: chats, personal chats, threads, mentions in muted chats, snooze |
 
 Kodama is not affiliated with any of these services. A connector talks to a

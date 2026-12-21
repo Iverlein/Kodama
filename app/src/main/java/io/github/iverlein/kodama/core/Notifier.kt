@@ -20,6 +20,7 @@ import io.github.iverlein.kodama.ui.MainActivity
 object Notifier {
     const val STATUS_CHANNEL = "status"
     const val ALERT_CHANNEL = "alerts"
+    const val CAPTCHA_CHANNEL = "captcha"
     const val STATUS_ID = 1
     private const val MAX_LINES = 7
 
@@ -36,6 +37,9 @@ object Notifier {
         nm.createNotificationChannel(
             NotificationChannel(ALERT_CHANNEL, context.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_DEFAULT),
         )
+        nm.createNotificationChannel(
+            NotificationChannel(CAPTCHA_CHANNEL, context.getString(R.string.channel_captcha), NotificationManager.IMPORTANCE_HIGH),
+        )
     }
 
     fun ensureAccountChannel(context: Context, account: Account) {
@@ -44,7 +48,7 @@ object Notifier {
         val group = "account-${account.id}"
         nm.createNotificationChannelGroup(NotificationChannelGroup(group, "${connector?.name ?: account.connectorId} · ${account.label}"))
         nm.createNotificationChannel(
-            NotificationChannel(channelId(account), context.getString(R.string.channel_messages), NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(channelId(account), connector?.channelName(context) ?: context.getString(R.string.channel_messages), NotificationManager.IMPORTANCE_HIGH)
                 .apply { this.group = group },
         )
     }
@@ -120,6 +124,66 @@ object Notifier {
         }
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.activeNotifications.filter { it.notification.channelId == channelId(account) }.forEach { nm.cancel(it.id) }
+    }
+
+    @Synchronized
+    fun track(context: Context, account: Account, item: Tracked) {
+        val nmc = NotificationManagerCompat.from(context)
+        if (!nmc.areNotificationsEnabled()) return
+        val id = notificationId(account, "track/" + item.key)
+        val connector = Connectors.byId(account.connectorId)
+        val open = Intent(context, OpenActivity::class.java)
+            .putExtra(OpenActivity.EXTRA_PACKAGE, connector?.appPackage)
+            .putExtra(OpenActivity.EXTRA_URI, item.openUri)
+        val pi = PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val b = NotificationCompat.Builder(context, channelId(account))
+            .setSmallIcon(R.drawable.ic_stat_kodama)
+            .setContentTitle(item.title)
+            .setContentText(item.text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(item.text))
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setContentIntent(pi)
+            .setOngoing(item.ongoing)
+            .setAutoCancel(!item.ongoing)
+            .setOnlyAlertOnce(!item.alert)
+            .setWhen(item.timeMillis)
+            .setShowWhen(true)
+            .setSubText(connector?.name)
+        item.progress?.let { (done, all) -> if (all > 0) b.setProgress(all, done.coerceIn(0, all), false) }
+        try {
+            // Re-posting an unchanged notification with onlyAlertOnce off rings again;
+            // a silent update must not, so silent ones keep the flag on.
+            nmc.notify(id, b.build())
+        } catch (_: SecurityException) {
+        }
+    }
+
+    fun untrack(context: Context, account: Account, key: String) {
+        NotificationManagerCompat.from(context).cancel(notificationId(account, "track/" + key))
+    }
+
+    fun captcha(context: Context, account: Account, requestId: Int, title: String) {
+        val connector = Connectors.byId(account.connectorId)
+        val pi = PendingIntent.getActivity(
+            context, ("captcha/" + requestId).hashCode(), CaptchaBroker.intent(context, requestId),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = NotificationCompat.Builder(context, CAPTCHA_CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_kodama)
+            .setContentTitle(title)
+            .setContentText(context.getString(R.string.captcha_text, connector?.name ?: account.connectorId, account.label))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setContentIntent(pi)
+            .setOngoing(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(("captcha/" + requestId).hashCode(), n)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    fun captchaDone(context: Context, requestId: Int) {
+        NotificationManagerCompat.from(context).cancel(("captcha/" + requestId).hashCode())
     }
 
     fun status(context: Context, text: String): android.app.Notification {

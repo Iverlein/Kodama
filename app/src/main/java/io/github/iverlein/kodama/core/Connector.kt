@@ -1,6 +1,7 @@
 package io.github.iverlein.kodama.core
 
 import android.content.Context
+import io.github.iverlein.kodama.R
 import org.json.JSONObject
 
 /**
@@ -19,17 +20,52 @@ interface Connector {
     /** The package of the service's own app, opened when a notification is tapped. */
     val appPackage: String?
 
-    /** What the person must do before scanning or pasting: where the QR code or link is. */
-    fun signInHint(context: Context): String
+    /** The name of the account's notification channel (messages, orders). */
+    fun channelName(context: Context): String = context.getString(R.string.channel_messages)
 
     /**
-     * Signs in with what was scanned or pasted. [onStep] shows the person what
-     * to do next (confirm on another device, compare digits). Blocking: run it
-     * off the main thread.
+     * Signs in, asking the person through [ui] for whatever the service needs
+     * (a QR code, a phone number, an SMS code, a captcha). Throws with a
+     * message the person can read when it fails.
      */
-    suspend fun signIn(context: Context, input: String, onStep: (String) -> Unit): NewAccount
+    suspend fun signIn(context: Context, ui: SignInUi): NewAccount
 
     fun connect(context: Context, account: Account, sink: Sink): Connection
+}
+
+/** The sign-in screen, as a connector sees it. */
+interface SignInUi {
+    /** Shows what is happening or what to do elsewhere; null clears it. */
+    fun step(text: String?)
+
+    /** Asks one question and suspends until it is answered; cancelled if the person backs out. */
+    suspend fun ask(question: Question): String
+
+    /** Shows a captcha and returns its token, or null if the person closed it. */
+    suspend fun captcha(challenge: Captcha): String?
+}
+
+data class Question(
+    val title: String,
+    val hint: String = "",
+    val kind: Kind,
+    val choices: List<Choice> = emptyList(),
+    val initial: String = "",
+) {
+    enum class Kind { QR, PHONE, CODE, TEXT, CHOICE }
+}
+
+data class Choice(val value: String, val label: String)
+
+/** A captcha a service demands before it answers. */
+data class Captcha(
+    val provider: Provider,
+    val siteKey: String,
+    /** The page the widget pretends to sit on; null for none, as mobile SDKs do. */
+    val pageUrl: String?,
+    val language: String,
+) {
+    enum class Provider { HCAPTCHA, YANDEX }
 }
 
 /** What a successful sign-in hands over to be stored. */
@@ -63,10 +99,22 @@ interface Sink {
 
     fun dismissAll()
 
+    /** Shows or updates the notification of something under way (an order). */
+    fun track(item: Tracked)
+
+    /** The tracked thing is gone: its notification goes. */
+    fun untrack(key: String)
+
     fun state(state: LinkState, detail: String? = null)
 
     /** Persists connector state (a cursor, a timestamp) with the account. */
     fun saveExtras(extras: JSONObject)
+
+    /**
+     * Asks the person, by a notification, to solve a captcha, and suspends
+     * until they do. Returns the token, or null if they closed it.
+     */
+    suspend fun captcha(challenge: Captcha): String?
 }
 
 /** One incoming message. */
@@ -82,4 +130,19 @@ data class Note(
     val messageKey: String,
     /** A link the service's app opens at this message; null opens the app. */
     val openUri: String?,
+)
+
+/** The state of something under way, such as an order: one notification, updated in place. */
+data class Tracked(
+    val key: String,
+    val title: String,
+    val text: String,
+    /** Steps done and steps in all, for a progress bar; null for none. */
+    val progress: Pair<Int, Int>?,
+    /** Still under way: the notification cannot be swiped away. */
+    val ongoing: Boolean,
+    /** Ring for this update; false updates silently. */
+    val alert: Boolean,
+    val timeMillis: Long,
+    val openUri: String? = null,
 )

@@ -59,4 +59,6 @@ dependencies {
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.launcher)
+    // The android.jar seen by unit tests has org.json stubbed out.
+    testImplementation(libs.orgjson)
 }

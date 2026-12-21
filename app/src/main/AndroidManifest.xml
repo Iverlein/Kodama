@@ -16,6 +16,7 @@
     <!-- The apps whose chats a notification opens. -->
     <queries>
         <package android:name="com.pachca.app" />
+        <package android:name="ru.dodopizza.app" />
     </queries>
 
     <application
@@ -44,11 +45,29 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <activity
+            android:name=".ui.CaptchaActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+
         <!-- The QR scanner follows the phone's rotation instead of forcing landscape. -->
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
             android:screenOrientation="fullSensor"
             tools:replace="android:screenOrientation" />
+
+        <!-- Reads a sign-in code from the SMS app's notification, only while a sign-in waits for one. -->
+        <service
+            android:name=".core.CodeListener"
+            android:exported="true"
+            android:label="@string/code_listener"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".core.BridgeService"

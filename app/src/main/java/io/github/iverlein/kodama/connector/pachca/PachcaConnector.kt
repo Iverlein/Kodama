@@ -7,6 +7,8 @@ import io.github.iverlein.kodama.core.Account
 import io.github.iverlein.kodama.core.Connection
 import io.github.iverlein.kodama.core.Connector
 import io.github.iverlein.kodama.core.NewAccount
+import io.github.iverlein.kodama.core.Question
+import io.github.iverlein.kodama.core.SignInUi
 import io.github.iverlein.kodama.core.Sink
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -24,16 +26,21 @@ object PachcaConnector : Connector {
     override val name = "Pachca"
     override val appPackage = "com.pachca.app"
 
-    override fun signInHint(context: Context) = context.getString(R.string.pachca_sign_in_hint)
-
-    override suspend fun signIn(context: Context, input: String, onStep: (String) -> Unit): NewAccount =
+    override suspend fun signIn(context: Context, ui: SignInUi): NewAccount =
         withContext(Dispatchers.IO) {
+            val input = ui.ask(
+                Question(
+                    title = context.getString(R.string.pachca_scan_title),
+                    hint = context.getString(R.string.pachca_sign_in_hint),
+                    kind = Question.Kind.QR,
+                ),
+            )
             val code = PachcaApi.codeFromQr(input)
                 ?: throw IllegalArgumentException(context.getString(R.string.pachca_not_a_qr))
             val api = PachcaApi()
             val device = context.getString(R.string.pachca_device_name, Build.MODEL)
             val claim = api.claimQr(code, device)
-            onStep(context.getString(R.string.pachca_confirm, claim.digits))
+            ui.step(context.getString(R.string.pachca_confirm, claim.digits))
             val deadline = runCatching { Instant.parse(claim.expiresAt).toEpochMilli() }
                 .getOrDefault(System.currentTimeMillis() + 120_000) + 5_000
             var interval = claim.intervalSec.coerceIn(1, 10)

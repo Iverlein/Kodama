@@ -68,7 +68,20 @@ import io.github.iverlein.kodama.core.Connector
 import io.github.iverlein.kodama.core.Connectors
 import io.github.iverlein.kodama.core.LinkState
 import io.github.iverlein.kodama.core.Notifier
+import io.github.iverlein.kodama.core.Captcha
+import io.github.iverlein.kodama.core.CaptchaBroker
+import io.github.iverlein.kodama.core.CodeListener
+import io.github.iverlein.kodama.core.Question
+import io.github.iverlein.kodama.core.SignInUi
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.text.input.KeyboardType
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -215,68 +228,163 @@ private fun ChooseScreen(onPick: (Connector) -> Unit, onBack: () -> Unit) {
 private fun SignInScreen(connector: Connector, onDone: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    var question by remember { mutableStateOf<Question?>(null) }
+    var answer by remember { mutableStateOf<CompletableDeferred<String>?>(null) }
     var input by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
     var step by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    BackHandler(enabled = !busy, onBack = onDone)
+    var job by remember { mutableStateOf<Job?>(null) }
 
-    fun submit(text: String) {
-        if (busy || text.isBlank()) return
-        busy = true
-        error = null
-        step = null
-        scope.launch {
-            try {
-                val new = connector.signIn(ctx, text) { msg -> step = msg }
-                val account = AccountStore.add(ctx, connector.id, new)
-                Notifier.ensureAccountChannel(ctx, account)
-                BridgeService.sync(ctx)
-                onDone()
-            } catch (e: Exception) {
-                error = e.message ?: e.javaClass.simpleName
-            } finally {
-                busy = false
+    fun cancel() {
+        job?.cancel()
+        onDone()
+    }
+    BackHandler(onBack = ::cancel)
+
+    fun reply(text: String) {
+        val a = answer ?: return
+        if (text.isBlank()) return
+        answer = null
+        question = null
+        a.complete(text.trim())
+    }
+
+    val ui = remember {
+        object : SignInUi {
+            override fun step(text: String?) {
+                step = text
+            }
+
+            override suspend fun ask(question: Question): String = withContext(Dispatchers.Main) {
+                val d = CompletableDeferred<String>()
+                input = question.initial
+                answer = d
+                show(question)
+                d.await()
+            }
+
+            override suspend fun captcha(challenge: Captcha): String? =
+                CaptchaBroker.solveNow(ctx, ctx.getString(R.string.captcha_title, connector.name), challenge)
+
+            private fun show(q: Question) {
+                error = null
+                question = q
             }
         }
     }
 
-    val scan = rememberLauncherForActivityResult(ScanContract()) { r -> r.contents?.let { input = it; submit(it) } }
+    fun start() {
+        error = null
+        step = null
+        job = scope.launch {
+            try {
+                val new = withContext(Dispatchers.IO) { connector.signIn(ctx, ui) }
+                val account = AccountStore.add(ctx, connector.id, new)
+                Notifier.ensureAccountChannel(ctx, account)
+                BridgeService.sync(ctx)
+                onDone()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                question = null
+                answer = null
+                error = e.message ?: e.javaClass.simpleName
+            } finally {
+                step = null
+            }
+        }
+    }
+    LaunchedEffect(connector.id) { start() }
+
+    val scan = rememberLauncherForActivityResult(ScanContract()) { r -> r.contents?.let { input = it; reply(it) } }
+    val q = question
+
+    // A code is read from the SMS app's notification, once the person lets Kodama read notifications.
+    var listenerOk by remember { mutableStateOf(CodeListener.granted(ctx)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    if (q?.kind == Question.Kind.CODE) {
+        LaunchedEffect(q) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) { listenerOk = CodeListener.granted(ctx) }
+        }
+        DisposableEffect(q) {
+            CodeListener.waiting = true
+            onDispose { CodeListener.waiting = false }
+        }
+        LaunchedEffect(q) {
+            CodeListener.found.collect { code ->
+                input = code
+                reply(code)
+            }
+        }
+    }
 
     Screen {
         Text(stringResource(R.string.sign_in_to, connector.name), style = MaterialTheme.typography.headlineSmall)
-        Text(connector.signInHint(ctx), style = MaterialTheme.typography.bodyMedium)
-        Button(
-            enabled = !busy,
-            onClick = {
-                scan.launch(
-                    ScanOptions()
-                        .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                        .setBeepEnabled(false)
-                        .setOrientationLocked(false)
-                        .setPrompt(ctx.getString(R.string.scan_prompt)),
-                )
-            },
-        ) { Text(stringResource(R.string.scan_qr)) }
-        OutlinedTextField(
-            value = input,
-            onValueChange = { input = it },
-            enabled = !busy,
-            label = { Text(stringResource(R.string.paste_link)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(enabled = !busy && input.isNotBlank(), onClick = { submit(input) }) { Text(stringResource(R.string.sign_in)) }
-            TextButton(enabled = !busy, onClick = onDone) { Text(stringResource(R.string.cancel)) }
-        }
-        if (busy) {
+        if (q != null) {
+            Text(q.title, style = MaterialTheme.typography.titleMedium)
+            if (q.hint.isNotBlank()) Text(q.hint, style = MaterialTheme.typography.bodyMedium)
+            when (q.kind) {
+                Question.Kind.CHOICE -> q.choices.forEach { c ->
+                    val chosen = c.value == input
+                    if (chosen) {
+                        Button(onClick = { reply(c.value) }, Modifier.fillMaxWidth()) { Text(c.label) }
+                    } else {
+                        OutlinedButton(onClick = { reply(c.value) }, Modifier.fillMaxWidth()) { Text(c.label) }
+                    }
+                }
+                else -> {
+                    if (q.kind == Question.Kind.QR) {
+                        Button(onClick = {
+                            scan.launch(
+                                ScanOptions()
+                                    .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                    .setBeepEnabled(false)
+                                    .setOrientationLocked(false)
+                                    .setPrompt(ctx.getString(R.string.scan_prompt)),
+                            )
+                        }) { Text(stringResource(R.string.scan_qr)) }
+                    }
+                    if (q.kind == Question.Kind.CODE) {
+                        if (listenerOk) {
+                            Text(stringResource(R.string.sms_waiting), style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            Text(stringResource(R.string.sms_read_hint), style = MaterialTheme.typography.bodySmall)
+                            OutlinedButton(onClick = {
+                                ctx.startActivity(
+                                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                                        .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, CodeListener.component(ctx).flattenToString()),
+                                )
+                            }) { Text(stringResource(R.string.sms_read_allow)) }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = { input = it },
+                        label = { Text(stringResource(if (q.kind == Question.Kind.QR) R.string.paste_link else R.string.answer)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = when (q.kind) {
+                                Question.Kind.PHONE -> KeyboardType.Phone
+                                Question.Kind.CODE -> KeyboardType.NumberPassword
+                                else -> KeyboardType.Text
+                            },
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Button(enabled = input.isNotBlank(), onClick = { reply(input) }) { Text(stringResource(R.string.next)) }
+                }
+            }
+        } else if (job?.isActive == true) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator()
                 Text(step ?: stringResource(R.string.signing_in), style = MaterialTheme.typography.titleMedium)
             }
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        error?.let {
+            Text(it, color = MaterialTheme.colorScheme.error)
+            Button(onClick = ::start) { Text(stringResource(R.string.try_again)) }
+        }
+        TextButton(onClick = ::cancel) { Text(stringResource(R.string.cancel)) }
         Spacer(Modifier.height(8.dp))
     }
 }
