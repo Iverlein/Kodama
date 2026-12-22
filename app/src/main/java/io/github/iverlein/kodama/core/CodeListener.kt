@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.SharedFlow
 class CodeListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (!waiting || sbn.packageName == packageName) return
+        // A caller's number is not a code, though its last digits look like one.
+        if (sbn.notification.category in CALLS) return
         val text = textOf(sbn.notification)
         Codes.codeIn(text)?.let { codes.tryEmit(it) }
     }
@@ -26,6 +28,8 @@ class CodeListener : NotificationListenerService() {
         /** Set while the sign-in screen asks for a code. */
         @Volatile
         var waiting = false
+
+        private val CALLS = setOf(Notification.CATEGORY_CALL, Notification.CATEGORY_MISSED_CALL)
 
         private val codes = MutableSharedFlow<String>(extraBufferCapacity = 4)
         val found: SharedFlow<String> = codes
@@ -57,5 +61,8 @@ class CodeListener : NotificationListenerService() {
 object Codes {
     private val CODE = Regex("""(?<![\d+])(\d{4,8})(?!\d)""")
 
-    fun codeIn(text: String): String? = CODE.find(text)?.groupValues?.get(1)
+    /** A phone number written in groups: "+1 714-555-0123", "(714) 555-0123". */
+    private val PHONE = Regex("""(?:\+|\()\d[\d ().\u00a0-]{6,}\d""")
+
+    fun codeIn(text: String): String? = CODE.find(PHONE.replace(text, " "))?.groupValues?.get(1)
 }

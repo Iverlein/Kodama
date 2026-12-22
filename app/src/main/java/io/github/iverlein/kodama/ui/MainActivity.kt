@@ -76,10 +76,13 @@ import io.github.iverlein.kodama.core.SignInUi
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -366,12 +369,29 @@ private fun SignInScreen(connector: Connector, onDone: () -> Unit) {
                             keyboardType = when (q.kind) {
                                 Question.Kind.PHONE -> KeyboardType.Phone
                                 Question.Kind.CODE -> KeyboardType.NumberPassword
+                                Question.Kind.EMAIL -> KeyboardType.Email
+                                Question.Kind.PASSWORD -> KeyboardType.Password
                                 else -> KeyboardType.Text
                             },
                         ),
+                        visualTransformation = if (q.kind == Question.Kind.PASSWORD) PasswordVisualTransformation() else VisualTransformation.None,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Button(enabled = input.isNotBlank(), onClick = { reply(input) }) { Text(stringResource(R.string.next)) }
+                    // Other answers beside the typed one, such as sending the code another way.
+                    var now by remember(q) { mutableStateOf(System.currentTimeMillis()) }
+                    LaunchedEffect(q) {
+                        while (q.choices.any { it.notBeforeMillis > now }) {
+                            delay(500)
+                            now = System.currentTimeMillis()
+                        }
+                    }
+                    q.choices.forEach { c ->
+                        val wait = (c.notBeforeMillis - now + 999) / 1000
+                        OutlinedButton(enabled = wait <= 0, onClick = { reply(c.value) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (wait > 0) stringResource(R.string.choice_in_seconds, c.label, wait) else c.label)
+                        }
+                    }
                 }
             }
         } else if (job?.isActive == true) {

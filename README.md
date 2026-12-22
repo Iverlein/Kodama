@@ -16,6 +16,7 @@ echo: Kodama repeats, on your phone, what was said elsewhere.
 | Service | App | Sign-in | What rings |
 | --- | --- | --- | --- |
 | [Dodo Pizza](https://dodopizza.com) | `ru.dodopizza.app` | your phone number and the code Dodo sends by SMS; Dodo refuses sign-in from VPN addresses | one notification per order, updated as it is cooked, packed and brought; a captcha Dodo asks for comes as a notification to solve |
+| [Glovo](https://glovoapp.com) | `com.glovo` | your email and password, then the code Glovo sends by SMS, WhatsApp or a call; Glovo refuses sign-in from VPN addresses | one notification per order, updated in place with Glovo's own wording, ringing as it is confirmed, prepared, picked up and delivered |
 | [Pachca](https://pachca.com) (Пачка) | `com.pachca.app` | the QR code that Pachca on a computer shows for signing in on a phone | what your Pachca notification settings let through: chats, personal chats, threads, mentions in muted chats, snooze |
 
 Kodama is not affiliated with any of these services. A connector talks to a
@@ -66,7 +67,9 @@ protocol looks like goes into `docs/<id>-protocol.md`.
 
 `tools/pachca_probe.py` signs in to Pachca by QR as a device of its own, reads
 any client API path and prints what the realtime socket delivers, with tokens
-redacted; `--help` says how. A new connector gets its own probe beside it.
+redacted; `--help` says how. `tools/glovo_probe.py` signs in to Glovo as its
+app does and reads the order and tracking calls. A new connector gets its own
+probe beside it.
 
 ## Building
 

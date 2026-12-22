@@ -52,10 +52,11 @@ data class Question(
     val choices: List<Choice> = emptyList(),
     val initial: String = "",
 ) {
-    enum class Kind { QR, PHONE, CODE, TEXT, CHOICE }
+    enum class Kind { QR, PHONE, CODE, TEXT, EMAIL, PASSWORD, CHOICE }
 }
 
-data class Choice(val value: String, val label: String)
+/** [notBeforeMillis]: when the service will take this answer; the button counts down until then. */
+data class Choice(val value: String, val label: String, val notBeforeMillis: Long = 0)
 
 /** A captcha a service demands before it answers. */
 data class Captcha(
@@ -109,6 +110,9 @@ interface Sink {
 
     /** Persists connector state (a cursor, a timestamp) with the account. */
     fun saveExtras(extras: JSONObject)
+
+    /** Replaces the account's sealed secret, for a service that hands out new tokens on refresh. */
+    fun saveSecret(secret: String)
 
     /**
      * Asks the person, by a notification, to solve a captcha, and suspends

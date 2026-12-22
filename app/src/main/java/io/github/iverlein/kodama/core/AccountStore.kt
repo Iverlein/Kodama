@@ -58,6 +58,12 @@ object AccountStore {
         save(context, _accounts.value.map { if (it.id == id) it.copy(extras = extras) else it })
     }
 
+    @Synchronized
+    fun updateSecret(context: Context, id: String, secret: String) {
+        load(context)
+        save(context, _accounts.value.map { if (it.id == id) it.copy(secret = secret) else it })
+    }
+
     private fun save(context: Context, list: List<Account>) {
         val arr = JSONArray()
         list.forEach {

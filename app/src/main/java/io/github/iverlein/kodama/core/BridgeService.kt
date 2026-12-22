@@ -130,6 +130,11 @@ class BridgeService : Service() {
             account = account.copy(extras = extras)
             AccountStore.updateExtras(ctx, account.id, extras)
         }
+
+        override fun saveSecret(secret: String) {
+            account = account.copy(secret = secret)
+            AccountStore.updateSecret(ctx, account.id, secret)
+        }
     }
 
     companion object {

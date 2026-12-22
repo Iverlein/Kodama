@@ -17,6 +17,7 @@
     <queries>
         <package android:name="com.pachca.app" />
         <package android:name="ru.dodopizza.app" />
+        <package android:name="com.glovo" />
     </queries>
 
     <application
